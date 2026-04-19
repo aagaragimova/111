@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Game</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: transparent;
+}
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 500px;
+  overflow: hidden;
+}
+
+#player {
+  position: absolute;
+  bottom: -10px;
+  width: 160px;
+  height: 160px;
+  background: url("https://i.ibb.co/Dfzp69tz/25.png") no-repeat center/contain;
+}
+
+.falling {
+  position: absolute;
+  top: -120px;
+  width: 120px;
+  height: 120px;
+  background: url("https://i.ibb.co/B5XR56mX/26.png") no-repeat center/contain;
+}
+
+.controls {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+}
+
+.controls button {
+  width: 120px;
+  height: 120px;
+  border: none;
+  background: transparent;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+#score {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  color: white;
+  font-size: 20px;
+}
+
+#quizBox {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  color: black;
+  display: none;
+  text-align: center;
+  z-index: 500;
+}
+
+.answerBtn {
+  margin: 10px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #7CFC00;
+  font-weight: bold;
+}
+
+#restartBox {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 30px;
+  border-radius: 20px;
+  text-align: center;
+  display: none;
+  z-index: 600;
+}
+
+#restartBtn {
+  margin-top: 15px;
+  padding: 15px 30px;
+  font-size: 22px;
+  background: #7CFC00;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.firework {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  z-index: 9999;
+  animation: explode 1.2s ease-out forwards;
+}
+
+@keyframes explode {
+  to {
+    transform: translate(var(--x), var(--y));
+    opacity: 0;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="game"><div id="player"></div></div>
+<div id="score">Score: 0 / 10</div>
+
+<div id="quizBox">
+  <div id="questionText"></div>
+  <button class="answerBtn" id="ans1"></button>
+  <button class="answerBtn" id="ans2"></button>
+</div>
+
+<div id="restartBox">
+  <h2>🎉 Good job!</h2>
+  <button id="restartBtn">Start again</button>
+</div>
+
+<div class="controls">
+  <button id="leftBtn"></button>
+  <button id="rightBtn"></button>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreEl = document.getElementById("score");
+const quizBox = document.getElementById("quizBox");
+const questionText = document.getElementById("questionText");
+const ans1 = document.getElementById("ans1");
+const ans2 = document.getElementById("ans2");
+const restartBox = document.getElementById("restartBox");
+const restartBtn = document.getElementById("restartBtn");
+
+let score = 0;
+let gameOver = false;
+let paused = false;
+let playerX = 200;
+let moveLeft=false, moveRight=false;
+let interval;
+
+const questions = [
+ {s:"She ___ to school every day", c:"goes", w:"go"},
+ {s:"He ___ TV", c:"watches", w:"watch"}
+];
+
+function getQ(){ return questions[Math.floor(Math.random()*questions.length)]; }
+
+function showQ(q){
+ paused=true;
+ quizBox.style.display="block";
+ questionText.textContent=q.s;
+ if(Math.random()<0.5){ans1.textContent=q.c; ans2.textContent=q.w;}
+ else{ans1.textContent=q.w; ans2.textContent=q.c;}
+ ans1.onclick=()=>check(q.c,ans1.textContent);
+ ans2.onclick=()=>check(q.c,ans2.textContent);
+}
+
+function check(correct,ans){
+ quizBox.style.display="none";
+ score += (ans===correct)?1:-1;
+ scoreEl.textContent=`Score: ${score} / 10`;
+ paused=false;
+}
+
+function endGame(){
+ gameOver=true;
+ clearInterval(interval);
+ restartBox.style.display="block";
+ firework();
+}
+
+function firework(){
+ for(let i=0;i<50;i++){
+  let f=document.createElement("div");
+  f.className="firework";
+  f.style.background=["red","yellow","blue","lime"][Math.random()*4|0];
+  let a=Math.random()*Math.PI*2;
+  let d=Math.random()*200;
+  f.style.setProperty("--x",Math.cos(a)*d+"px");
+  f.style.setProperty("--y",Math.sin(a)*d+"px");
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(),1200);
+ }
+}
+
+restartBtn.onclick=()=>{
+ score=0;
+ gameOver=false;
+ restartBox.style.display="none";
+ interval=setInterval(()=>{},1500);
+};
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")moveLeft=true;
+ if(e.key==="ArrowRight")moveRight=true;
+});
+
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft")moveLeft=false;
+ if(e.key==="ArrowRight")moveRight=false;
+});
+
+function loop(){
+ if(moveLeft)playerX-=5;
+ if(moveRight)playerX+=5;
+ player.style.left=playerX+"px";
+ requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
